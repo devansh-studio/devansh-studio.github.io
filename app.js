@@ -9,7 +9,9 @@ const NS = 'http://www.w3.org/2000/svg';
 
 // Hero: every slip is a repeat job. Scrolling feeds them to the machine. [left %, top %, tilt, label]
 const jobs = [[25, -8, -14, 'Copy to sheet'], [47, -3, 9, 'Send invoice'], [88, 4, 12, 'Match totals'], [53, 66, -8, 'Fix the CSV'],
-  [4, 76, 10, 'Remind client'], [90, 60, -12, 'Post update'], [24, 80, -6, 'Daily report'], [73, 78, 14, 'Back up']];
+  [4, 76, 10, 'Remind client'], [90, 60, -12, 'Post update'], [24, 80, -6, 'Daily report'], [73, 78, 14, 'Back up'],
+  // Wide screens only:
+  [60, 10, -9, 'Merge files'], [59, 40, 8, 'Export data'], [8, -6, 7, 'Sort emails'], [84, 82, -7, 'Update chart']];
 $('slips').innerHTML = jobs.map(([x, y, , t]) =>
   `<div class="slip" style="left:${x}%;top:${y}%"><svg viewBox="0 0 80 100"><use href="#slip"/></svg><span>${t}</span></div>`).join('');
 const slips = [...$('slips').children];
@@ -34,7 +36,7 @@ pops.forEach(g => { g.style.transformBox = 'fill-box'; g.style.transformOrigin =
 
 // Air: curved streams that run into the mouth while the machine is pulling, and back out when you scroll up.
 const air = $('air');
-let airFor = '', flows = [], way = 1, lastY = scrollY, turnOf = [];
+let airFor = '', flows = [], way = 1, lastY = scrollY, turnOf = [], step = .04;
 function heading() {
   if (Math.abs(scrollY - lastY) < 2) return;
   const now = scrollY > lastY ? 1 : -1;
@@ -47,6 +49,7 @@ function streams(W, H) {
   // The slip nearest the mouth goes in first.
   const gap = slips.map((el, i) => el.offsetWidth ? Math.hypot(jobs[i][0] / 100 * W + el.offsetWidth / 2 - W / 2, jobs[i][1] / 100 * H + el.offsetHeight / 2 - H + 60) : 1e6);
   turnOf = gap.map(g => gap.filter(o => o < g).length);
+  step = .28 / (gap.filter(g => g < 1e6).length - 1);
   const w = Math.min(560, W * .78), top = H - w * .2, wide = Math.min(W * .56, 640), n = W < 700 ? 8 : 12;
   air.innerHTML = [...Array(n)].map((_, i) => {
     const side = i % 2 ? 1 : -1, k = (Math.floor(i / 2) + .5) / (n / 2);   // 0 in the middle, 1 at the edge
@@ -89,7 +92,7 @@ function hero(vh) {
   heading();
   if (pull) air.style.opacity = pull * .85;
   slips.forEach((s, i) => {
-    const t = ease(clamp((run - .1 - turnOf[i] * .04) / .2)), [x, y, r] = jobs[i];
+    const t = ease(clamp((run - .1 - turnOf[i] * step) / .2)), [x, y, r] = jobs[i];
     const w = s.offsetWidth, dx = W / 2 - w / 2 - x / 100 * W, dy = H - 110 - y / 100 * H;
     s.style.transform = `translate(${dx * t}px,${dy * t - Math.sin(t * Math.PI) * 90}px) rotate(${r + t * 340}deg) scale(${1 - t * .72})`;
     s.style.opacity = t > .97 ? 0 : 1;
