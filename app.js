@@ -32,19 +32,25 @@ $('bars').innerHTML = heights.map((h, i) =>
 const cards = [...document.querySelectorAll('.card')], pops = [...document.querySelectorAll('.pop')], cogs = [...document.querySelectorAll('.cog')];
 pops.forEach(g => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
 
+let stick = 60;
 const pinned = () => {
   const h = $('hero').offsetHeight;
   root.style.setProperty('--hero', h + 'px');
-  root.style.setProperty('--stick', Math.min(60, innerHeight - h) + 'px');
+  stick = parseFloat(getComputedStyle($('hero')).top) || 0;
 };
 // First the machine eats the slips, then it opens its mouth and you go in.
+const inside = $('ride').querySelector('.wrap');
 function hero(vh) {
-  const box = $('hero').getBoundingClientRect(), W = box.width, H = box.height, stick = Math.min(60, vh - H);
-  const run = clamp((stick - $('dive').getBoundingClientRect().top) / (vh * 1.5));
+  const box = $('hero').getBoundingClientRect(), W = box.width, H = box.height;
+  const d = $('dive').getBoundingClientRect(), run = clamp((stick - d.top) / (d.height - H));
   const zoom = clamp((run - .54) / .36), open = ease(clamp((run - .06) / .12));
-  const gone = clamp((run - .92) / .07);
+  const gone = clamp((run - .9) / .03), next = clamp((run - .93) / .06);
   $('hero').style.opacity = 1 - gone;
   $('hero').style.visibility = gone == 1 ? 'hidden' : '';
+  // The track only appears once the machine has gone, and waits in place while it does.
+  inside.style.opacity = next;
+  inside.style.visibility = next ? '' : 'hidden';
+  inside.style.transform = run < 1 ? `translateY(${60 - $('ride').getBoundingClientRect().top}px)` : '';
   const chew = run < .6 ? Math.abs(Math.sin(run * 42)) * .5 : 0;
   $('mouth').style.transform = `scaleY(${1 + open * (1.1 + chew) + ease(clamp(zoom * 2)) * 1.4})`;
   $('slot').style.transform = `scale(${1 + zoom ** 3 * Math.max(50, vh / 14)})`;
@@ -163,6 +169,7 @@ function motion() {
   root.classList.toggle('calm', still);
   if (still) {
     for (const id of ['hero', 'mouth', 'slot', 'wave']) $(id).removeAttribute('style');
+    inside.removeAttribute('style');
     slips.forEach((s, i) => { s.style.transform = `rotate(${jobs[i][2]}deg)`; s.style.opacity = 1; });
     [...pops, ...$('bars').children, ...cogs, ...insides, ...edges.slice(1)].forEach(g => g.style.transform = '');
     $('hop').setAttribute('transform', 'translate(200 130)');
