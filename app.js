@@ -8,7 +8,7 @@ const ease = t => t * t * (3 - 2 * t);
 const NS = 'http://www.w3.org/2000/svg';
 
 // Hero: every slip is a repeat job. Scrolling feeds them to the machine. [left %, top %, tilt, label]
-const jobs = [[25, -8, -14, 'Copy to sheet'], [47, -3, 9, 'Send invoice'], [88, 4, 12, 'Check stock'], [53, 66, -8, 'Rename files'],
+const jobs = [[25, -8, -14, 'Copy to sheet'], [47, -3, 9, 'Send invoice'], [88, 4, 12, 'Match totals'], [53, 66, -8, 'Fix the CSV'],
   [4, 76, 10, 'Remind client'], [90, 60, -12, 'Post update'], [24, 80, -6, 'Daily report'], [73, 78, 14, 'Back up']];
 $('slips').innerHTML = jobs.map(([x, y, , t]) =>
   `<div class="slip" style="left:${x}%;top:${y}%"><svg viewBox="0 0 80 100"><use href="#slip"/></svg><span>${t}</span></div>`).join('');
@@ -29,7 +29,7 @@ const stops = [...$('stops').children], says = [...$('say').children], marks = [
 const heights = [70, 105, 88, 140, 120, 175, 205];
 $('bars').innerHTML = heights.map((h, i) =>
   `<rect x="${48 + i * 45}" y="${250 - h}" width="32" height="${h}" rx="6" fill="${i == 6 ? '#ff5a3c' : '#7a4dff'}" style="transform-origin:0 250px"/>`).join('');
-const cards = [...document.querySelectorAll('.card')], pops = [...document.querySelectorAll('.pop')], cogs = [...document.querySelectorAll('.cog')];
+const cards = [...document.querySelectorAll('.card')], pops = [...document.querySelectorAll('.pop')], cogs = [...document.querySelectorAll('.cog')], dups = [...document.querySelectorAll('.dup')];
 pops.forEach(g => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
 
 let stick = 60;
@@ -77,10 +77,12 @@ function ride(vh) {
 }
 function show(vh) {
   const p = cards.map(c => { const b = c.querySelector('.art').getBoundingClientRect(); return clamp((vh * .95 - b.top) / (vh * .6)); });
-  pops.forEach((g, i) => g.style.transform = `scale(${ease(clamp(p[0] * 3 - i * .8))})`);
-  [...$('bars').children].forEach((b, i) => b.style.transform = `scaleY(${ease(clamp(p[1] * 2 - i * .14))})`);
+  const of = g => p[cards.indexOf(g.closest('.card'))];
+  pops.forEach((g, i) => g.style.transform = `scale(${ease(clamp(of(g) * 3 - i * .8))})`);
+  dups.forEach((g, i) => { const t = ease(clamp(of(g) * 2.4 - 1 - i * .25)); g.style.transform = `translateX(${t * 420}px)`; g.style.opacity = 1 - t; });
+  [...$('bars').children].forEach((b, i) => b.style.transform = `scaleY(${ease(clamp(of($('bars')) * 2 - i * .14))})`);
   cogs.forEach((c, i) => c.style.transform = `rotate(${scrollY * (i ? -.3 : .3)}deg)`);
-  const h = ease(p[2]);
+  const h = ease(of($('hop')));
   $('hop').setAttribute('transform', `translate(${80 + 240 * h} ${130 - Math.sin(h * Math.PI) * 70}) rotate(${h * 360 - 0} 0 -58)`);
 }
 function belt(vh) {
@@ -171,6 +173,7 @@ function motion() {
     for (const id of ['hero', 'mouth', 'slot', 'wave']) $(id).removeAttribute('style');
     inside.removeAttribute('style');
     slips.forEach((s, i) => { s.style.transform = `rotate(${jobs[i][2]}deg)`; s.style.opacity = 1; });
+    dups.forEach(g => g.removeAttribute('style'));
     [...pops, ...$('bars').children, ...cogs, ...insides, ...edges.slice(1)].forEach(g => g.style.transform = '');
     $('hop').setAttribute('transform', 'translate(200 130)');
   } else print();
