@@ -32,6 +32,20 @@ $('bars').innerHTML = heights.map((h, i) =>
 const cards = [...document.querySelectorAll('.card')], pops = [...document.querySelectorAll('.pop')], cogs = [...document.querySelectorAll('.cog')], dups = [...document.querySelectorAll('.dup')];
 pops.forEach(g => { g.style.transformBox = 'fill-box'; g.style.transformOrigin = 'center'; });
 
+// Air: curved streams that run into the mouth while the machine is pulling.
+const air = $('air');
+let airFor = '';
+function streams(W, H) {
+  if (airFor == W + 'x' + H) return;
+  airFor = W + 'x' + H;
+  const w = Math.min(560, W * .78), top = H - w * .2, wide = Math.min(W * .56, 640), n = W < 700 ? 8 : 12;
+  air.innerHTML = [...Array(n)].map((_, i) => {
+    const side = i % 2 ? 1 : -1, k = (Math.floor(i / 2) + .5) / (n / 2);   // 0 in the middle, 1 at the edge
+    const x = W / 2 + side * wide * (.25 + .75 * k), y = top - Math.min(H * .28, 215) * (1.05 - .8 * k);
+    const end = W / 2 + side * w * (.04 + .26 * k), high = top - 40 - 90 * (1 - k);
+    return `<path pathLength="1" stroke-width="${(5.5 - 2.5 * k).toFixed(1)}" style="--d:${.26 + (i % 3) * .07};--t:${(.8 + (i * 5 % 7) * .08).toFixed(2)}s;--w:${(-(i * 3 % 8) * .14).toFixed(2)}s" d="M${x} ${y}C${x - side * wide * .3} ${y - 14} ${end + side * 26} ${high} ${end} ${H}"/>`;
+  }).join('');
+}
 let stick = 60;
 const pinned = () => {
   const h = $('hero').offsetHeight;
@@ -54,6 +68,9 @@ function hero(vh) {
   const chew = run < .6 ? Math.abs(Math.sin(run * 42)) * .5 : 0;
   $('mouth').style.transform = `scaleY(${1 + open * (1.1 + chew) + ease(clamp(zoom * 2)) * 1.4})`;
   $('slot').style.transform = `scale(${1 + zoom ** 3 * Math.max(50, vh / 14)})`;
+  const pull = ease(clamp((run - .05) / .08)) * (1 - ease(clamp((run - .54) / .06)));
+  air.toggleAttribute('hidden', !pull);
+  if (pull) { streams(W, H); air.style.opacity = pull * .85; }
   slips.forEach((s, i) => {
     const t = ease(clamp((run - .1 - i * .035) / .24)), [x, y, r] = jobs[i];
     const w = s.offsetWidth, dx = W / 2 - w / 2 - x / 100 * W, dy = H - 110 - y / 100 * H;
